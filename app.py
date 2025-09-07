@@ -28,39 +28,39 @@ def init_managers():
 
 def main():
     st.set_page_config(
-        page_title="CRM System",
-        page_icon="🏢",
+        page_title="سیستم مدیریت فروش",
+        page_icon="🏪",
         layout="wide",
         initial_sidebar_state="expanded"
     )
     
-    st.title("🏢 Customer Relationship Management System")
+    st.title("🏪 سیستم مدیریت فروش و مشتریان")
     
     # Initialize managers
     customer_manager, activity_tracker, reports_manager, excel_importer = init_managers()
     
     # Sidebar navigation
-    st.sidebar.title("Navigation")
+    st.sidebar.title("منوی اصلی")
     page = st.sidebar.selectbox(
-        "Choose a page",
-        ["Dashboard", "Customer Management", "Activity Tracking", "Reports", "Data Import", "Settings"]
+        "انتخاب صفحه",
+        ["داشبورد", "مدیریت مشتریان", "گزارش فروش", "تحلیل‌ها", "بارگذاری داده", "تنظیمات"]
     )
     
-    if page == "Dashboard":
+    if page == "داشبورد":
         show_dashboard(customer_manager, activity_tracker, reports_manager)
-    elif page == "Customer Management":
+    elif page == "مدیریت مشتریان":
         show_customer_management(customer_manager)
-    elif page == "Activity Tracking":
-        show_activity_tracking(activity_tracker, customer_manager)
-    elif page == "Reports":
+    elif page == "گزارش فروش":
+        show_sales_reports(activity_tracker, customer_manager)
+    elif page == "تحلیل‌ها":
         show_reports(reports_manager)
-    elif page == "Data Import":
+    elif page == "بارگذاری داده":
         show_data_import(excel_importer)
-    elif page == "Settings":
+    elif page == "تنظیمات":
         show_settings(customer_manager)
 
 def show_dashboard(customer_manager, activity_tracker, reports_manager):
-    st.header("📊 Dashboard")
+    st.header("📊 داشبورد")
     
     # Key metrics
     col1, col2, col3, col4 = st.columns(4)
@@ -71,57 +71,57 @@ def show_dashboard(customer_manager, activity_tracker, reports_manager):
     total_activities = activity_tracker.get_total_activities()
     
     with col1:
-        st.metric("Total Customers", total_customers)
+        st.metric("کل مشتریان", total_customers)
     with col2:
-        st.metric("Active Customers", active_customers)
+        st.metric("مشتریان فعال", active_customers)
     with col3:
-        st.metric("Recent Activities (7 days)", recent_activities)
+        st.metric("فعالیت‌های اخیر (۷ روز)", recent_activities)
     with col4:
-        st.metric("Total Activities", total_activities)
+        st.metric("کل فعالیت‌ها", total_activities)
     
     # Charts
     col1, col2 = st.columns(2)
     
     with col1:
-        st.subheader("Customer Status Distribution")
+        st.subheader("توزیع وضعیت مشتریان")
         status_data = customer_manager.get_customer_status_distribution()
         if not status_data.empty:
             st.bar_chart(status_data.set_index('status')['count'])
         else:
-            st.info("No customer data available")
+            st.info("داده مشتری موجود نیست")
     
     with col2:
-        st.subheader("Activities Last 30 Days")
+        st.subheader("فعالیت‌های ۳۰ روز اخیر")
         activity_data = activity_tracker.get_activities_by_date(30)
         if not activity_data.empty:
             st.line_chart(activity_data.set_index('date')['count'])
         else:
-            st.info("No activity data available")
+            st.info("داده فعالیت موجود نیست")
     
     # Recent customers
-    st.subheader("Recent Customers")
+    st.subheader("مشتریان جدید")
     recent_customers = customer_manager.get_recent_customers(5)
     if not recent_customers.empty:
         st.dataframe(recent_customers, use_container_width=True)
     else:
-        st.info("No recent customers found")
+        st.info("مشتری جدیدی یافت نشد")
 
 def show_customer_management(customer_manager):
-    st.header("👥 Customer Management")
+    st.header("👥 مدیریت مشتریان")
     
-    tab1, tab2, tab3 = st.tabs(["View Customers", "Add Customer", "Edit Customer"])
+    tab1, tab2, tab3 = st.tabs(["مشاهده مشتریان", "افزودن مشتری", "ویرایش مشتری"])
     
     with tab1:
-        st.subheader("Customer List")
+        st.subheader("لیست مشتریان")
         
         # Search and filter
         col1, col2, col3 = st.columns(3)
         with col1:
-            search_term = st.text_input("Search customers", placeholder="Name, email, or phone")
+            search_term = st.text_input("جستجو مشتریان", placeholder="نام، ایمیل یا تلفن")
         with col2:
-            status_filter = st.selectbox("Filter by status", ["All", "Active", "Inactive", "Prospect"])
+            status_filter = st.selectbox("فیلتر بر اساس وضعیت", ["همه", "فعال", "غیرفعال", "احتمالی"])
         with col3:
-            sort_by = st.selectbox("Sort by", ["Name", "Created Date", "Last Activity"])
+            sort_by = st.selectbox("مرتب سازی بر اساس", ["نام", "تاریخ ایجاد", "آخرین فعالیت"])
         
         # Get customers
         customers = customer_manager.search_customers(search_term, status_filter, sort_by)
@@ -132,43 +132,43 @@ def show_customer_management(customer_manager):
                 with st.expander(f"{customer['first_name']} {customer['last_name']} - {customer['email']}"):
                     col1, col2 = st.columns(2)
                     with col1:
-                        st.write(f"**Phone:** {customer['phone']}")
-                        st.write(f"**Status:** {customer['status']}")
-                        st.write(f"**Created:** {customer['created_at']}")
+                        st.write(f"**تلفن:** {customer['phone']}")
+                        st.write(f"**وضعیت:** {customer['status']}")
+                        st.write(f"**ایجاد شده:** {customer['created_at']}")
                     with col2:
-                        st.write(f"**Company:** {customer['company'] or 'N/A'}")
-                        st.write(f"**Last Activity:** {customer['last_activity'] or 'None'}")
-                        if st.button(f"Delete", key=f"del_{customer['id']}"):
+                        st.write(f"**شرکت:** {customer['company'] or 'ندارد'}")
+                        st.write(f"**آخرین فعالیت:** {customer['last_activity'] or 'هیچ'}")
+                        if st.button(f"حذف", key=f"del_{customer['id']}"):
                             if customer_manager.delete_customer(customer['id']):
-                                st.success("Customer deleted successfully!")
+                                st.success("مشتری با موفقیت حذف شد!")
                                 st.rerun()
         else:
-            st.info("No customers found")
+            st.info("مشتری‌ای یافت نشد")
     
     with tab2:
-        st.subheader("Add New Customer")
+        st.subheader("افزودن مشتری جدید")
         
         with st.form("add_customer"):
             col1, col2 = st.columns(2)
             with col1:
-                first_name = st.text_input("First Name*", max_chars=50)
-                last_name = st.text_input("Last Name*", max_chars=50)
-                email = st.text_input("Email*")
-                phone = st.text_input("Phone")
+                first_name = st.text_input("نام*", max_chars=50)
+                last_name = st.text_input("نام خانوادگی*", max_chars=50)
+                email = st.text_input("ایمیل*")
+                phone = st.text_input("تلفن")
             with col2:
-                company = st.text_input("Company")
-                status = st.selectbox("Status", ["Prospect", "Active", "Inactive"])
-                address = st.text_area("Address")
-                notes = st.text_area("Notes")
+                company = st.text_input("شرکت")
+                status = st.selectbox("وضعیت", ["احتمالی", "فعال", "غیرفعال"])
+                address = st.text_area("آدرس")
+                notes = st.text_area("یادداشت‌ها")
             
-            submitted = st.form_submit_button("Add Customer")
+            submitted = st.form_submit_button("افزودن مشتری")
             
             if submitted:
                 # Validate required fields
                 if not first_name or not last_name or not email:
-                    st.error("Please fill in all required fields (marked with *)")
+                    st.error("لطفاً همه فیلدهای الزامی را پر کنید (مشخص شده با *)")
                 elif not validate_email(email):
-                    st.error("Please enter a valid email address")
+                    st.error("لطفاً یک آدرس ایمیل معتبر وارد کنید")
                 else:
                     # Format phone number
                     formatted_phone = format_phone_number(phone) if phone else None
@@ -185,10 +185,10 @@ def show_customer_management(customer_manager):
                     }
                     
                     if customer_manager.add_customer(customer_data):
-                        st.success("Customer added successfully!")
+                        st.success("مشتری با موفقیت اضافه شد!")
                         st.rerun()
                     else:
-                        st.error("Failed to add customer. Email might already exist.")
+                        st.error("افزودن مشتری ناموفق. ممکن است ایمیل قبلاً موجود باشد.")
     
     with tab3:
         st.subheader("Edit Customer")
