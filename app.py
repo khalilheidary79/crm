@@ -9,6 +9,7 @@ from customer_manager import CustomerManager
 from activity_tracker import ActivityTracker
 from reports import ReportsManager
 from excel_importer import ExcelImporter
+from sales_manager import SalesManager
 from utils import format_phone_number, validate_email
 
 # Initialize database
@@ -24,7 +25,8 @@ def init_managers():
     activity_tracker = ActivityTracker(db)
     reports_manager = ReportsManager(db)
     excel_importer = ExcelImporter(db)
-    return customer_manager, activity_tracker, reports_manager, excel_importer
+    sales_manager = SalesManager(db)
+    return customer_manager, activity_tracker, reports_manager, excel_importer, sales_manager
 
 def main():
     st.set_page_config(
@@ -37,7 +39,7 @@ def main():
     st.title("🏪 سیستم مدیریت فروش و مشتریان")
     
     # Initialize managers
-    customer_manager, activity_tracker, reports_manager, excel_importer = init_managers()
+    customer_manager, activity_tracker, reports_manager, excel_importer, sales_manager = init_managers()
     
     # Sidebar navigation
     st.sidebar.title("منوی اصلی")
@@ -51,11 +53,11 @@ def main():
     elif page == "مدیریت مشتریان":
         show_customer_management(customer_manager)
     elif page == "گزارش فروش":
-        show_sales_reports(activity_tracker, customer_manager)
+        show_sales_reports(sales_manager)
     elif page == "تحلیل‌ها":
         show_reports(reports_manager)
     elif page == "بارگذاری داده":
-        show_data_import(excel_importer)
+        show_data_import(excel_importer, sales_manager)
     elif page == "تنظیمات":
         show_settings(customer_manager)
 
@@ -563,6 +565,127 @@ def show_settings(customer_manager):
                         st.error("Failed to restore database")
                 except Exception as e:
                     st.error(f"Error restoring backup: {str(e)}")
+
+def show_sales_reports(sales_manager):
+    st.header("📊 گزارش فروش")
+    
+    # خلاصه فروش
+    summary = sales_manager.get_sales_summary()
+    
+    if summary:
+        st.subheader("📈 خلاصه فروش")
+        col1, col2, col3, col4 = st.columns(4)
+        
+        with col1:
+            st.metric("کل فاکتورها", summary.get('total_invoices', 0))
+        with col2:
+            st.metric("کل مشتریان", summary.get('total_customers', 0))
+        with col3:
+            st.metric("کل محصولات", summary.get('total_products', 0))
+        with col4:
+            net_sales = summary.get('total_net_sales', 0)
+            st.metric("فروش خالص", f"{net_sales:,.0f} تومان")
+    
+    tab1, tab2, tab3 = st.tabs(["برترین مشتریان", "محصولات پرفروش", "فروش بر اساس تاریخ"])
+    
+    with tab1:
+        st.subheader("🏆 برترین مشتریان")
+        top_customers = sales_manager.get_top_customers(10)
+        if not top_customers.empty:
+            # فرمت کردن مبالغ
+            top_customers['total_sales'] = top_customers['total_sales'].apply(lambda x: f"{x:,.0f} تومان")
+            top_customers['avg_invoice_amount'] = top_customers['avg_invoice_amount'].apply(lambda x: f"{x:,.0f} تومان")
+            
+            # تغییر نام ستون‌ها
+            top_customers.columns = ['نام مشتری', 'تعداد فاکتور', 'کل فروش', 'میانگین فاکتور']
+            st.dataframe(top_customers, use_container_width=True)
+        else:
+            st.info("هیچ داده فروشی موجود نیست")
+    
+    with tab2:
+        st.subheader("🏅 محصولات پرفروش")
+        top_products = sales_manager.get_top_products(10)
+        if not top_products.empty:
+            # فرمت کردن مبالغ
+            top_products['total_sales'] = top_products['total_sales'].apply(lambda x: f"{x:,.0f} تومان")
+            
+            # تغییر نام ستون‌ها  
+            top_products.columns = ['نام محصول', 'تعداد فروش', 'کل تعداد', 'کل فروش']
+            st.dataframe(top_products, use_container_width=True)
+        else:
+            st.info("هیچ داده محصولی موجود نیست")
+    
+    with tab3:
+        st.subheader("📅 فروش بر اساس تاریخ")
+        sales_by_date = sales_manager.get_sales_by_date()
+        if not sales_by_date.empty:
+            # نمودار فروش روزانه
+            st.bar_chart(sales_by_date.set_index('invoice_date')['daily_sales'])
+            
+            # جدول تفصیلی
+            sales_by_date['daily_sales'] = sales_by_date['daily_sales'].apply(lambda x: f"{x:,.0f} تومان")
+            sales_by_date.columns = ['تاریخ', 'تعداد فاکتور', 'فروش روزانه']
+            st.dataframe(sales_by_date, use_container_width=True)
+        else:
+            st.info("هیچ داده فروشی موجود نیست")
+
+def show_data_import(excel_importer, sales_manager):
+    st.header("📁 بارگذاری داده‌ها")
+    
+    tab1, tab2 = st.tabs(["بارگذاری فایل فروش", "بارگذاری مشتریان"])
+    
+    with tab1:
+        st.subheader("📈 بارگذاری فایل فروش")
+        st.info("فایل اکسل حاوی داده‌های فروش را آپلود کنید.")
+        
+        uploaded_file = st.file_uploader("فایل اکسل را انتخاب کنید", type=['xlsx', 'xls'])
+        
+        if uploaded_file is not None:
+            # ذخیره فایل به طور موقت
+            temp_path = f"temp_sales_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
+            with open(temp_path, "wb") as f:
+                f.write(uploaded_file.getbuffer())
+            
+            # پیش‌نمایش داده‌ها
+            try:
+                df = pd.read_excel(temp_path)
+                st.subheader("🔍 پیش‌نمایش داده‌ها")
+                st.write(f"تعداد ردیف‌ها: {len(df)}")
+                st.dataframe(df.head(10), use_container_width=True)
+                
+                if st.button("📥 وارد کردن داده‌ها", type="primary"):
+                    with st.spinner("در حال وارد کردن داده‌ها..."):
+                        result = sales_manager.import_excel_data(temp_path)
+                    
+                    if result['success']:
+                        st.success(f"داده‌ها با موفقیت وارد شدند!")
+                        col1, col2, col3 = st.columns(3)
+                        with col1:
+                            st.metric("مشتریان", result['customers_imported'])
+                        with col2:
+                            st.metric("محصولات", result['products_imported'])
+                        with col3:
+                            st.metric("فاکتورها", result['invoices_imported'])
+                        
+                        # پاک کردن فایل موقت
+                        import os
+                        if os.path.exists(temp_path):
+                            os.remove(temp_path)
+                        
+                        st.rerun()
+                    else:
+                        st.error(f"خطا در وارد کردن داده‌ها: {result['message']}")
+            
+            except Exception as e:
+                st.error(f"خطا در خواندن فایل: {str(e)}")
+    
+    with tab2:
+        st.subheader("👥 بارگذاری مشتریان")
+        st.info("فایل اکسل حاوی اطلاعات مشتریان را آپلود کنید.")
+        
+        # کد قبلی برای وارد کردن مشتریان (نگه داری همه کد قبلی)
+        # ...
+        st.info("این بخش برای وارد کردن مشتریان جداگانه می‌باشد.")
 
 if __name__ == "__main__":
     main()

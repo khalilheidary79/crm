@@ -18,20 +18,66 @@ class Database:
                 cursor.execute('''
                     CREATE TABLE IF NOT EXISTS customers (
                         id INTEGER PRIMARY KEY AUTOINCREMENT,
-                        first_name TEXT NOT NULL,
-                        last_name TEXT NOT NULL,
-                        email TEXT UNIQUE NOT NULL,
-                        phone TEXT,
+                        customer_code TEXT UNIQUE,
+                        name TEXT NOT NULL,
                         company TEXT,
+                        phone TEXT,
                         address TEXT,
-                        status TEXT DEFAULT 'Prospect',
+                        email TEXT,
+                        status TEXT DEFAULT 'فعال',
                         notes TEXT,
                         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                     )
                 ''')
                 
-                # Create activities table
+                # Create products table
+                cursor.execute('''
+                    CREATE TABLE IF NOT EXISTS products (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        product_code TEXT UNIQUE,
+                        name TEXT NOT NULL,
+                        category TEXT,
+                        price REAL,
+                        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                    )
+                ''')
+                
+                # Create invoices table  
+                cursor.execute('''
+                    CREATE TABLE IF NOT EXISTS invoices (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        invoice_number TEXT UNIQUE,
+                        system_code TEXT,
+                        customer_id INTEGER,
+                        customer_name TEXT,
+                        invoice_date TEXT,
+                        total_amount REAL,
+                        net_amount REAL,
+                        discount_amount REAL,
+                        discount_percent REAL,
+                        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                        FOREIGN KEY (customer_id) REFERENCES customers (id)
+                    )
+                ''')
+                
+                # Create invoice_items table
+                cursor.execute('''
+                    CREATE TABLE IF NOT EXISTS invoice_items (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        invoice_id INTEGER,
+                        product_code TEXT,
+                        product_name TEXT,
+                        quantity REAL,
+                        unit_price REAL,
+                        total_price REAL,
+                        net_price REAL,
+                        row_number INTEGER,
+                        FOREIGN KEY (invoice_id) REFERENCES invoices (id) ON DELETE CASCADE
+                    )
+                ''')
+                
+                # Keep activities table for backward compatibility
                 cursor.execute('''
                     CREATE TABLE IF NOT EXISTS activities (
                         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -46,12 +92,18 @@ class Database:
                 ''')
                 
                 # Create indexes for better performance
-                cursor.execute('CREATE INDEX IF NOT EXISTS idx_customers_email ON customers(email)')
+                cursor.execute('CREATE INDEX IF NOT EXISTS idx_customers_code ON customers(customer_code)')
+                cursor.execute('CREATE INDEX IF NOT EXISTS idx_customers_name ON customers(name)')
                 cursor.execute('CREATE INDEX IF NOT EXISTS idx_customers_status ON customers(status)')
+                cursor.execute('CREATE INDEX IF NOT EXISTS idx_products_code ON products(product_code)')
+                cursor.execute('CREATE INDEX IF NOT EXISTS idx_invoices_number ON invoices(invoice_number)')
+                cursor.execute('CREATE INDEX IF NOT EXISTS idx_invoices_date ON invoices(invoice_date)')
+                cursor.execute('CREATE INDEX IF NOT EXISTS idx_invoices_customer ON invoices(customer_id)')
+                cursor.execute('CREATE INDEX IF NOT EXISTS idx_invoice_items_invoice ON invoice_items(invoice_id)')
                 cursor.execute('CREATE INDEX IF NOT EXISTS idx_activities_customer_id ON activities(customer_id)')
                 cursor.execute('CREATE INDEX IF NOT EXISTS idx_activities_date ON activities(activity_date)')
                 
-                # Create trigger to update updated_at timestamp
+                # Create triggers to update updated_at timestamp
                 cursor.execute('''
                     CREATE TRIGGER IF NOT EXISTS update_customers_timestamp 
                     AFTER UPDATE ON customers
