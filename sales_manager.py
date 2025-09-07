@@ -36,19 +36,19 @@ class SalesManager:
     def process_customers(self, df):
         """پردازش و وارد کردن مشتریان"""
         try:
-            customers_data = df[['کدمشتری', 'نام‌مشتری']].drop_duplicates()
+            customers_data = df[['كدمشتري', 'نام‌مشتري']].drop_duplicates()
             imported = 0
             
             for _, row in customers_data.iterrows():
-                if pd.notna(row['کدمشتری']) and pd.notna(row['نام‌مشتری']):
+                if pd.notna(row['كدمشتري']) and pd.notna(row['نام‌مشتري']):
                     query = '''
                         INSERT OR REPLACE INTO customers 
                         (customer_code, name, status, created_at) 
                         VALUES (?, ?, ?, CURRENT_TIMESTAMP)
                     '''
                     params = (
-                        str(int(row['کدمشتری'])),
-                        str(row['نام‌مشتری']).strip(),
+                        str(int(row['كدمشتري'])),
+                        str(row['نام‌مشتري']).strip(),
                         'فعال'
                     )
                     
@@ -64,19 +64,19 @@ class SalesManager:
     def process_products(self, df):
         """پردازش و وارد کردن محصولات"""
         try:
-            products_data = df[['کدسورت‌کالا', 'نام‌کالا', 'في‌ناخالص']].drop_duplicates()
+            products_data = df[['كدسورت‌كالا', 'نام‌كالا', 'في‌ناخالص']].drop_duplicates()
             imported = 0
             
             for _, row in products_data.iterrows():
-                if pd.notna(row['کدسورت‌کالا']) and pd.notna(row['نام‌کالا']):
+                if pd.notna(row['كدسورت‌كالا']) and pd.notna(row['نام‌كالا']):
                     query = '''
                         INSERT OR REPLACE INTO products 
                         (product_code, name, price, created_at) 
                         VALUES (?, ?, ?, CURRENT_TIMESTAMP)
                     '''
                     params = (
-                        str(int(row['کدسورت‌کالا'])),
-                        str(row['نام‌کالا']).strip(),
+                        str(int(row['كدسورت‌كالا'])),
+                        str(row['نام‌كالا']).strip(),
                         float(row['في‌ناخالص']) if pd.notna(row['في‌ناخالص']) else 0.0
                     )
                     
@@ -106,7 +106,7 @@ class SalesManager:
                     invoice_params = (
                         str(int(row['شماره‌فاكتور'])) if pd.notna(row['شماره‌فاكتور']) else None,
                         str(int(row['كدسيستمي‌فاكتورفروش'])) if pd.notna(row['كدسيستمي‌فاكتورفروش']) else None,
-                        str(row['نام‌مشتری']).strip() if pd.notna(row['نام‌مشتری']) else None,
+                        str(row['نام‌مشتري']).strip() if pd.notna(row['نام‌مشتري']) else None,
                         str(row['تاريخ‌فاكتورفروش']) if pd.notna(row['تاريخ‌فاكتورفروش']) else None,
                         float(row['مبلغ‌ناخالص‌فروش']) if pd.notna(row['مبلغ‌ناخالص‌فروش']) else 0.0,
                         float(row['مبلغ‌خالص‌فروش']) if pd.notna(row['مبلغ‌خالص‌فروش']) else 0.0,
@@ -126,8 +126,8 @@ class SalesManager:
                         '''
                         item_params = (
                             invoice_id,
-                            str(int(row['کدسورت‌کالا'])) if pd.notna(row['کدسورت‌کالا']) else None,
-                            str(row['نام‌کالا']).strip() if pd.notna(row['نام‌کالا']) else None,
+                            str(int(row['كدسورت‌كالا'])) if pd.notna(row['كدسورت‌كالا']) else None,
+                            str(row['نام‌كالا']).strip() if pd.notna(row['نام‌كالا']) else None,
                             float(row['تعدادفروش']) if pd.notna(row['تعدادفروش']) else 1.0,
                             float(row['في‌ناخالص']) if pd.notna(row['في‌ناخالص']) else 0.0,
                             float(row['مبلغ‌ناخالص‌فروش']) if pd.notna(row['مبلغ‌ناخالص‌فروش']) else 0.0,

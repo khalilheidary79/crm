@@ -107,7 +107,8 @@ class DailyUpdater:
             # بک‌آپ گیری قبل از آپدیت
             backup_path = self.backup_current_data()
             if not backup_path:
-                logging.warning("بک‌آپ گیری ناموفق بود، ولی ادامه می‌دهیم")\n            
+                logging.warning("بک‌آپ گیری ناموفق بود، ولی ادامه می‌دهیم")
+            
             # وارد کردن داده‌های جدید
             result = self.sales_manager.import_excel_data(excel_file_path)
             
